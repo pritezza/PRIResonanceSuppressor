@@ -13,7 +13,7 @@
 //   <コマのフォルダ>/hero/frame_0000.png ...       画面全体（75%）。曲を処理しながら DEPTH を上げ下げし、途中でバイパス（8 秒）
 //   <コマのフォルダ>/reduction/frame_0000.png ...  液晶と GR。ピンクノイズの上を往復する共振を削る様子（6 秒）
 // コマは 20 fps。GIF にするのは Tools/MakeReadmeMedia.ps1（ffmpeg を使う）。
-// 表示の設定は既定値で撮る（更新頻度だけ 60 FPS）。パソコンの表示設定は実行前の内容に戻す
+// 表示の設定は既定値で撮る（更新頻度だけ 60 FPS）
 // 使い方: ReadmeMedia <画像フォルダ> <コマのフォルダ>
 namespace
 {
@@ -228,13 +228,7 @@ int main (int argc, char* argv[])
     const auto frameDir = cwd.getChildFile (juce::String::fromUTF8 (argv[2]));
     imageDir.createDirectory();
 
-    // 表示の設定は既定値で撮るので、パソコンの設定ファイルを退避してから消し、最後に戻す
-    const auto settingsFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                                  .getChildFile ("PRITEZZA").getChildFile ("PRIResonanceSuppressor.settings");
-    const bool hadSettings = settingsFile.existsAsFile();
-    const auto savedSettings = hadSettings ? settingsFile.loadFileAsString() : juce::String();
-    settingsFile.deleteFile();
-
+    // 新しいプロセッサーなので、表示の設定は既定値から始まる
     PRIResonanceSuppressorProcessor processor;
     processor.prepareToPlay (demoSampleRate, samplesPerTick);
 
@@ -365,11 +359,5 @@ int main (int argc, char* argv[])
     }
 
     editor.reset();
-
-    if (hadSettings)
-        settingsFile.replaceWithText (savedSettings);
-    else
-        settingsFile.deleteFile();
-
     return 0;
 }

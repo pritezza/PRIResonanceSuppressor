@@ -15,7 +15,6 @@
 // 1b. MIX の確認: 0% と 50% の出力が「元の音 +（処理後 − 元の音）× MIX」と一致するか
 // 1e. 崖（MP3 の高域カット、ローカット）の手前を削らないか。崖の近くの本物の共振は削るか
 // 3. 液晶の線のドラッグ、RESOLUTION のホイール・ドラッグ・クリック、設定画面の UI SIZE の確認
-// パソコンの表示設定（テーマなど）は実行前の内容に戻す
 // 使い方: EditorSnapshot <出力フォルダ>
 namespace
 {
@@ -304,7 +303,7 @@ namespace
     }
 
     // 再生していない（processBlock が呼ばれない）ときも、RESOLUTION を変えたら遅延が報告されるか。
-    // 倍率（UI SIZE）とデルタ試聴が、状態の保存・復元で正しく扱われるか
+    // 倍率（UI SIZE）、デルタ試聴、表示の設定が、状態の保存・復元で戻るか
     void checkStateAndLatency()
     {
         PRIResonanceSuppressorProcessor processor;
@@ -316,14 +315,34 @@ namespace
 
         processor.setUiScale (1.25f);
         setParameter (processor, params::listen, 1.0f);
+        auto options = processor.getDisplayOptions();
+        options.theme = rack::Theme::black;
+        options.range = 1;
+        options.lineGlow = false;
+        processor.setDisplayOptions (options);
         juce::MemoryBlock data;
         processor.getStateInformation (data);
 
         PRIResonanceSuppressorProcessor restored;
         restored.setStateInformation (data.getData(), (int) data.getSize());
+        const auto restoredOptions = restored.getDisplayOptions();
         std::cout << "state restore: uiScale " << restored.getUiScale()
                   << ", listen " << restored.getState().getRawParameterValue (params::listen)->load()
-                  << ", uiScale left in parameter tree " << (restored.getState().state.hasProperty ("uiScale") ? "yes" : "no") << std::endl;
+                  << ", display options " << (restoredOptions == options ? "same" : "DIFFERENT")
+                  << " (theme " << restoredOptions.theme << ", range " << restoredOptions.range << ", glow " << restoredOptions.lineGlow << ")"
+                  << ", left in parameter tree " << (restored.getState().state.hasProperty ("uiScale")
+                                                      || restored.getState().state.getChildWithName (rack::DisplayOptions::treeType).isValid() ? "yes" : "no")
+                  << ", new instance theme " << PRIResonanceSuppressorProcessor().getDisplayOptions().theme << std::endl;
+
+        // 1.0.0 で保存した状態（表示の設定がない）は、デルタ試聴が ON でも OFF で戻す
+        auto xml = juce::AudioProcessor::getXmlFromBinary (data.getData(), (int) data.getSize());
+        xml->removeChildElement (xml->getChildByName (rack::DisplayOptions::treeType), true);
+        juce::MemoryBlock oldData;
+        juce::AudioProcessor::copyXmlToBinary (*xml, oldData);
+        PRIResonanceSuppressorProcessor fromOld;
+        fromOld.setStateInformation (oldData.getData(), (int) oldData.getSize());
+        std::cout << "1.0.0 state restore: listen " << fromOld.getState().getRawParameterValue (params::listen)->load()
+                  << ", uiScale " << fromOld.getUiScale() << ", theme " << fromOld.getDisplayOptions().theme << std::endl;
     }
 
     // 崖（MP3 の高域カット、ローカット）の手前を共振と見誤らないか。ピンクノイズ（共振は任意）を切り落として 3 秒処理し、
@@ -456,12 +475,6 @@ int main (int argc, char* argv[])
     checkStereo();
     checkStateAndLatency();
     checkEdges();
-
-    // 画面の確認ではパソコンの表示設定（テーマなど）を切り替えるので、先に退避して最後に戻す
-    const auto settingsFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                                  .getChildFile ("PRITEZZA").getChildFile ("PRIResonanceSuppressor.settings");
-    const bool hadSettings = settingsFile.existsAsFile();
-    const auto savedSettings = hadSettings ? settingsFile.loadFileAsString() : juce::String();
 
     const auto outDir = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 1 ? argv[1] : ".");
     outDir.createDirectory();
@@ -666,11 +679,5 @@ int main (int argc, char* argv[])
     }
 
     editor.reset();
-
-    if (hadSettings)
-        settingsFile.replaceWithText (savedSettings);
-    else
-        settingsFile.deleteFile();
-
     return 0;
 }

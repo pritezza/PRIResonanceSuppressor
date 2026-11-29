@@ -2,27 +2,19 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "DisplayOptions.h"
 #include "Parameters.h"
 #include "RackControls.h"
 #include "RackStyle.h"
 
 namespace rack
 {
-    // 表示の設定（パソコンに保存し、全インスタンス共通）。数値は各配列の番号
-    struct DisplayOptions
-    {
-        static constexpr int frameRates[] = { 15, 30, 60 };
-        static constexpr float fallSpeeds[] = { 15.0f, 45.0f, 120.0f }; // dB/秒
-        static constexpr float ranges[] = { 90.0f, 60.0f };             // 液晶の縦軸（dB）
-
-        int theme = Theme::vintage, frameRate = 1, fallSpeed = 1, range = 0;
-        bool peakHold = false, showInput = true, showOutput = true;
-        bool lineGlow = true;   // 抑制後の線: true は 3 本重ね（にじみあり）、false は 1 本（描画が軽い）
-    };
+    static_assert (DisplayOptions::numThemes == Theme::numThemes && DisplayOptions::defaultTheme == Theme::vintage,
+                   "DisplayOptions のテーマの数と既定値を Theme::Id に合わせる");
 
     // 歯車ボタンで開く設定画面。パネル全体に重ね、中央のカードに項目を並べる。カードの外をクリックするか CLOSE で閉じる。
     // 左の列: DISPLAY（テーマ、画面の大きさ、更新頻度）と PROCESSING（Hi-Res FFT、ステレオの扱い、無音判定レベル）、右の列: ANALYZER。
-    // 左下にバージョンとライセンス、右下に設定の保存先の説明
+    // 左下にバージョンとライセンス、右下に設定の保存先（すべてプロジェクト）の説明
     class SettingsOverlay final : public juce::Component
     {
     public:
@@ -175,8 +167,8 @@ namespace rack
 
             g.setColour (theme.muted);
             g.setFont (silkscreen (9.5f, false, 0.04f));
-            g.drawFittedText ("Theme, display rate and analyzer settings apply to all instances.\n"
-                              "UI size, Hi-Res FFT, stereo and silence gate are saved with the project.",
+            g.drawFittedText ("All settings are saved with the project.\n"
+                              "A new instance starts with the default settings.",
                               juce::Rectangle<int> (columnX (1), card.getBottom() - padding - 37, columnWidth - 110, 37),
                               juce::Justification::centredLeft, 2);
 

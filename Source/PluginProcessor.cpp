@@ -279,10 +279,43 @@ juce::AudioProcessorEditor* PRIResonanceSuppressorProcessor::createEditor()
     return new PRIResonanceSuppressorEditor (*this);
 }
 
+void PRIResonanceSuppressorProcessor::setUiScale (float scale)
+{
+    scale = juce::jlimit (0.5f, 1.5f, scale);
+
+    // 画面の幅は整数なので、倍率からいったん大きさを決めると少しずれる。その程度の違いは同じ倍率とみなす
+    if (std::abs (scale - uiScale.load()) <= 0.002f)
+        return;
+
+    uiScale = scale;
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+}
+
+rack::DisplayOptions PRIResonanceSuppressorProcessor::getDisplayOptions() const
+{
+    const juce::SpinLock::ScopedLockType lock (displayOptionsLock);
+    return displayOptions;
+}
+
+void PRIResonanceSuppressorProcessor::setDisplayOptions (const rack::DisplayOptions& newOptions)
+{
+    {
+        const juce::SpinLock::ScopedLockType lock (displayOptionsLock);
+
+        if (displayOptions == newOptions)
+            return;
+
+        displayOptions = newOptions;
+    }
+
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true));
+}
+
 void PRIResonanceSuppressorProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto tree = state.copyState();
     tree.setProperty (uiScaleProperty, (double) uiScale.load(), nullptr);
+    tree.appendChild (getDisplayOptions().toValueTree(), nullptr);
 
     if (const auto xml = tree.createXml())
         copyXmlToBinary (*xml, destData);
@@ -294,24 +327,29 @@ void PRIResonanceSuppressorProcessor::setStateInformation (const void* data, int
     {
         auto tree = juce::ValueTree::fromXml (*xml);
 
-        // 倍率はエディターが開いていれば次の画面更新で反映される
-        if (tree.hasProperty (uiScaleProperty))
-            setUiScale ((float) (double) tree.getProperty (uiScaleProperty));
-
+        // 倍率と表示の設定は、エディターが開いていれば次の画面更新で反映される。
+        // 保存されていない項目は既定値にする。復元は変更ではないので、ホストには知らせない
+        uiScale = juce::jlimit (0.5f, 1.5f, (float) (double) tree.getProperty (uiScaleProperty, 1.0));
         tree.removeProperty (uiScaleProperty, nullptr);
 
-        // デルタ試聴は確認用なので、復元時は常に OFF（聞こえ方が変わったと誤解しないように）。
-        // 復元したあとに改めて変えるとホストへの変更通知になることがあるので、復元する中身のほうを書き換える
-        if (auto child = tree.getChildWithProperty ("id", params::listen); child.isValid())
-            child.setProperty ("value", 0.0f, nullptr);
+        const auto displayTree = tree.getChildWithName (rack::DisplayOptions::treeType);
+        const auto restoredOptions = rack::DisplayOptions::fromValueTree (displayTree);
+        tree.removeChild (displayTree, nullptr);
+
+        // 表示の設定がないのは 1.0.0 で保存した状態。1.0.0 は開くとデルタ試聴を OFF にしていたので、
+        // ON のまま保存されていることがある。そのときだけ OFF で戻す（復元する中身のほうを書き換え、ホストには知らせない）
+        if (! displayTree.isValid())
+            if (auto child = tree.getChildWithProperty ("id", params::listen); child.isValid())
+                child.setProperty ("value", 0.0f, nullptr);
+
+        {
+            const juce::SpinLock::ScopedLockType lock (displayOptionsLock);
+            displayOptions = restoredOptions;
+        }
 
         state.replaceState (tree);
+        ++restoreCount;
     }
-
-    // 保存された状態に試聴の値がなかったとき
-    if (listen->load() >= 0.5f)
-        if (auto* p = state.getParameter (params::listen))
-            p->setValueNotifyingHost (0.0f);
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

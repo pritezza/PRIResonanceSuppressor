@@ -305,16 +305,6 @@ int main()
     measureFft();
     measureSmallParts();
 
-    // 画面の測定はパソコンの表示設定を読むだけだが、念のため退避して戻す
-    const auto settingsFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                                  .getChildFile ("PRITEZZA").getChildFile ("PRIResonanceSuppressor.settings");
-    const bool hadSettings = settingsFile.existsAsFile();
-    const auto savedSettings = hadSettings ? settingsFile.loadFileAsString() : juce::String();
-
     measureUi();
-
-    if (hadSettings)
-        settingsFile.replaceWithText (savedSettings);
-
     return 0;
 }

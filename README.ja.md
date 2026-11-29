@@ -69,7 +69,7 @@
 
 **アンインストール**:
 - `PRI Resonance Suppressor.vst3` フォルダを削除します。
-- 表示の設定は `%APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings` に保存されています。すべて消す場合は、このファイルも削除します。
+- バージョン 1.0.0 は、表示の設定を `%APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings` に保存していました。以降のバージョンはこのファイルを使わないので、残っていれば削除します。
 
 ## 使い方
 
@@ -93,7 +93,7 @@
 | TIME | ATTACK | 1〜200 ms（20 ms） | 削り始める速さ |
 | | RELEASE | 10〜2000 ms（150 ms） | 元に戻る速さ |
 | MODE | RESOLUTION | 1024 / 2048 / 4096（1024） | FFT の点数。大きいほど細かい周波数で見分けられるが、遅延が増える（下の表） |
-| | Δ LISTEN | OFF / ON | 削っている成分だけを出す（MIX を下げるとその分小さくなる）。プロジェクトを開いたときは常に OFF |
+| | Δ LISTEN | OFF / ON | 削っている成分だけを出す（MIX を下げるとその分小さくなる） |
 | OUTPUT | MIX | 0〜100%（100%） | 処理後の音と元の音の割合 |
 | | BYPASS | OFF / ON | 元の音にクロスフェードで切り替える。遅延は変わらない |
 | | 歯車ボタン | | 設定画面を開く |
@@ -126,21 +126,21 @@
 
 ### 設定
 
-「パソコン」の項目は、そのパソコンのすべてのインスタンスで共通です。「プロジェクト」の項目は、DAW のプロジェクトに保存されます。
+パネルのつまみやスイッチと同じく、設定画面の項目もすべて DAW のプロジェクトに保存されます。新しく挿したときは既定値で始まります。
 
-| 項目 | 選択肢（既定） | 保存先 |
-|---|---|---|
-| THEME | VINTAGE / BLACK / SILVER（VINTAGE） | パソコン |
-| UI SIZE | 75 / 100 / 125 / 150%（100%）。右下の角のドラッグでも変わる | プロジェクト |
-| DISPLAY RATE | 15 / 30 / 60 FPS（30 FPS）。高いほど CPU を使う | パソコン |
-| HI-RES FFT | OFF / ON（ON）。[遅延](#遅延) を参照 | プロジェクト |
-| STEREO | LINKED: 左右に同じ量をかける（既定）<br>L/R: 左右を別々に削る<br>M/S: 中央と左右差を別々に削る<br>ステレオのトラックでだけ効く。L/R と M/S のときは液晶の右下に表示される | プロジェクト |
-| SILENCE GATE | −90〜−30 dBFS（−60）。これより静かな音は処理せず、同じ遅延だけかけて通す | プロジェクト |
-| FALL SPEED | SLOW / MEDIUM / FAST: アナライザーの落ちる速さ（毎秒 15 / 45 / 120 dB、既定 MEDIUM）。GR メーターは常に毎秒 45 dB | パソコン |
-| PEAK HOLD | OFF / ON（OFF）。入力の最大値を 2 秒残す | パソコン |
-| RANGE | 90 dB / 60 dB（90 dB）。アナライザーの縦軸の範囲 | パソコン |
-| LINES | INPUT / OUTPUT（両方 ON）。表示するスペクトルの線 | パソコン |
-| LINE GLOW | 3 LINES: 出力の線をにじませる（既定）<br>1 LINE: 線 1 本だけ。CPU の負荷が小さい | パソコン |
+| 項目 | 選択肢（既定） |
+|---|---|
+| THEME | VINTAGE / BLACK / SILVER（VINTAGE） |
+| UI SIZE | 75 / 100 / 125 / 150%（100%）。右下の角のドラッグでも変わる |
+| DISPLAY RATE | 15 / 30 / 60 FPS（30 FPS）。高いほど CPU を使う |
+| HI-RES FFT | OFF / ON（ON）。[遅延](#遅延) を参照 |
+| STEREO | LINKED: 左右に同じ量をかける（既定）<br>L/R: 左右を別々に削る<br>M/S: 中央と左右差を別々に削る<br>ステレオのトラックでだけ効く。L/R と M/S のときは液晶の右下に表示される |
+| SILENCE GATE | −90〜−30 dBFS（−60）。これより静かな音は処理せず、同じ遅延だけかけて通す |
+| FALL SPEED | SLOW / MEDIUM / FAST: アナライザーの落ちる速さ（毎秒 15 / 45 / 120 dB、既定 MEDIUM）。GR メーターは常に毎秒 45 dB |
+| PEAK HOLD | OFF / ON（OFF）。入力の最大値を 2 秒残す |
+| RANGE | 90 dB / 60 dB（90 dB）。アナライザーの縦軸の範囲 |
+| LINES | INPUT / OUTPUT（両方 ON）。表示するスペクトルの線 |
+| LINE GLOW | 3 LINES: 出力の線をにじませる（既定）<br>1 LINE: 線 1 本だけ。CPU の負荷が小さい |
 
 ## 仕組み
 
@@ -187,6 +187,10 @@ cmake --build build --config Release
 | バンドル ID | `com.pritezza.PRIResonanceSuppressor` |
 
 DAW はこれらのコードで、プロジェクトとプラグインを結び付けます。公開後は変えないでください。
+
+## 更新履歴
+
+版ごとの変更点は [CHANGELOG.ja.md](CHANGELOG.ja.md) を参照してください。
 
 ## ライセンス
 

@@ -20,8 +20,6 @@ cmake --build build --config Release
 - ツールを ON にしたままプラグインだけをビルドするときは、`cmake --build build --config Release --target PRIResonanceSuppressor_VST3` とします。
 - ツールを作らないようにするには、`-DPRI_BUILD_TOOLS=OFF` で構成し直します。
 
-**表示の設定**: エディターを開くツールは、表示の設定（テーマなど）を切り替えます。そのため、実行前に `%APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings` を退避し、終わったら元に戻します。
-
 ## EditorSnapshot
 
 [Tools/EditorSnapshot.cpp](../Tools/EditorSnapshot.cpp)。プラグインのソースからプロセッサーとエディターを作り、処理と表示を確かめます。
@@ -38,7 +36,7 @@ build\EditorSnapshot_artefacts\Release\EditorSnapshot.exe <出力フォルダ>
 | MIX | MIX 0% と 50% の出力が「元の音 +（処理後 − 元の音）× MIX」と一致するか | −200 dB |
 | GR メーター | DEPTH 24 dB で強い共振を削り、点いた LED を数える | 10 / 10 |
 | ステレオの扱い | 削らない設定で、どの扱いでも（途中の切り替えを含めて）音が変わらないか。R だけ・左右差だけに共振を足したときの削れ方 | L/R なら L、M/S なら中央がほぼそのまま残る |
-| 遅延と状態の復元 | 停止中に RESOLUTION を変えたとき、報告する遅延が変わるか。状態を戻すと画面の大きさが戻り、Δ LISTEN が OFF になるか | 1024 → 4096、listen 0 |
+| 遅延と状態の復元 | 停止中に RESOLUTION を変えたとき、報告する遅延が変わるか。状態を戻すと、画面の大きさ・Δ LISTEN・表示の設定が戻るか。新しいインスタンスは既定のテーマで始まるか。1.0.0 で保存した状態（表示の設定がない）では Δ LISTEN が OFF になるか | 1024 → 4096、uiScale 1.25、listen 1、display options same、new instance theme 2（VINTAGE）。1.0.0 の状態: listen 0、uiScale 1.25、theme 2 |
 | 帯域の欠けた音 | MP3 のように高域を切ったピンクノイズ（16 / 19.5 kHz）とローカット（80 Hz）を入れる。カットの手前に本物の共振も足して試す | カットだけなら 0 dB 前後。カットの手前の共振は削る |
 | マウス操作 | 検出範囲の線のドラッグ、RESOLUTION のホイール・ドラッグ・クリック、UI SIZE | LOW と HIGH が互いを越えない |
 | 画面 | 3870 Hz の共振を足したピンクノイズを処理しながら、エディターを PNG に書き出す: `rack.png`、`rack_bypass.png`、`rack_75.png`、`rack_settings.png`、`rack_analyzer.png`（ピークホールド、縦軸 60 dB）、`rack_oneline.png`（LINE GLOW 1 LINE）、`rack_black.png` / `rack_silver.png` / `rack_vintage.png` | 目で確認する |
@@ -97,6 +95,6 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1
 ```
 
 - バージョンは CMakeLists.txt の `project(... VERSION ...)` から取ります。
-- zip には、`.vst3` フォルダ、LICENSE.txt、THIRD_PARTY_NOTICES.txt、短い README.txt（インストール手順とソースの場所。英語と日本語）が入ります。
+- zip には、`.vst3` フォルダ、LICENSE.txt、THIRD_PARTY_NOTICES.txt、CHANGELOG.md、CHANGELOG.ja.md、短い README.txt（インストール手順とソースの場所。英語と日本語）が入ります。
 - LTO が OFF なら止まります。コミットしていない変更があれば警告します。
 - そのあと、コミットに `v<バージョン>` のタグを付けて push し、GitHub のリリースに zip を添付します。

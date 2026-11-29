@@ -20,8 +20,6 @@ Each tool is written to `build/<Tool>_artefacts/Release/<Tool>.exe`.
 - To build only the plug-in while the tools are on, use `cmake --build build --config Release --target PRIResonanceSuppressor_VST3`.
 - To stop building the tools, configure again with `-DPRI_BUILD_TOOLS=OFF`.
 
-**Display settings:** The tools that open the editor change the display settings (theme and so on). They back up `%APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings` before running and restore it when they finish.
-
 ## EditorSnapshot
 
 [Tools/EditorSnapshot.cpp](../Tools/EditorSnapshot.cpp). It builds the processor and the editor from the plug-in sources, then checks the processing and the display.
@@ -38,7 +36,7 @@ It prints one line per result. There is no automatic pass or fail; compare the n
 | MIX | Checks that the output at MIX 0% and 50% equals dry + (wet − dry) × MIX. | −200 dB |
 | GR meter | Cuts a strong resonance with DEPTH 24 dB and counts the lit LEDs. | 10 / 10 |
 | Stereo modes | Checks that nothing changes when nothing is cut, in every mode and while switching. It then adds a resonance only in R, or only in the side signal. | L/R leaves L almost untouched; M/S leaves mid almost untouched |
-| Latency and state | Checks that RESOLUTION changes the reported latency while stopped. Checks that restoring a state brings back the UI size and turns Δ LISTEN off. | 1024 → 4096; listen 0 |
+| Latency and state | Checks that RESOLUTION changes the reported latency while stopped. Checks that restoring a state brings back the UI size, Δ LISTEN and the display settings, and that a new instance starts with the default theme. A state saved by version 1.0.0 (no display settings) turns Δ LISTEN off. | 1024 → 4096; uiScale 1.25, listen 1, display options same, new instance theme 2 (VINTAGE); 1.0.0 state: listen 0, uiScale 1.25, theme 2 |
 | Band-limited material | Feeds pink noise cut like an MP3 (16 / 19.5 kHz) or with a low cut (80 Hz), then real resonances just below the cutoff. | Near 0 dB on the plain cutoffs. Resonances below the cutoff are still cut. |
 | Mouse | Drags the detection-range lines, operates RESOLUTION (wheel, drag, click), and selects UI SIZE. | LOW and HIGH never cross |
 | Snapshots | Writes PNG files of the editor while processing pink noise with a resonance at 3870 Hz: `rack.png`, `rack_bypass.png`, `rack_75.png`, `rack_settings.png`, `rack_analyzer.png` (peak hold, 60 dB range), `rack_oneline.png` (LINE GLOW 1 LINE), and `rack_black.png` / `rack_silver.png` / `rack_vintage.png`. | Check them by eye |
@@ -97,6 +95,6 @@ powershell -ExecutionPolicy Bypass -File Tools\MakeRelease.ps1
 ```
 
 - The version comes from `project(... VERSION ...)` in CMakeLists.txt.
-- The zip contains the `.vst3` folder, LICENSE.txt, THIRD_PARTY_NOTICES.txt and a short README.txt (installation and source location, in English and Japanese).
+- The zip contains the `.vst3` folder, LICENSE.txt, THIRD_PARTY_NOTICES.txt, CHANGELOG.md, CHANGELOG.ja.md and a short README.txt (installation and source location, in English and Japanese).
 - The script stops if LTO is off, and warns if there are uncommitted changes.
 - Then tag the commit as `v<version>`, push the tag, and attach the zip to a GitHub release.

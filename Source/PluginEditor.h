@@ -76,9 +76,11 @@ private:
     void timerCallback() override;
     void applyOptions (const rack::DisplayOptions&, bool save);
 
+    // 宣言の順に意味がある: 復元回数を表示の設定より先に読む（間に復元が入っても、次の画面更新で読み直せるように）。
+    // テーマは表示の設定から、パネルはテーマから作る
     PRIResonanceSuppressorProcessor& pluginProcessor;
     juce::SharedResourcePointer<rack::ImageCache> imageCache;   // 開いている間、作り置きの絵を持っておく
-    std::unique_ptr<juce::PropertiesFile> userSettings;
+    int restoreCount = 0;   // 最後に読んだときのプロセッサーの復元回数
     rack::DisplayOptions options;
     rack::Theme theme;
     rack::LookAndFeel lookAndFeel { theme };

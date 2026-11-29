@@ -32,6 +32,8 @@ New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item -Recurse (Join-Path $build "PRIResonanceSuppressor_artefacts\Release\VST3\PRI Resonance Suppressor.vst3") $stage
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $stage "LICENSE.txt")
 Copy-Item (Join-Path $root "THIRD_PARTY_NOTICES.txt") $stage
+Copy-Item (Join-Path $root "CHANGELOG.md") $stage
+Copy-Item (Join-Path $root "CHANGELOG.ja.md") $stage
 
 # zip に入れる説明（メモ帳で文字化けしないよう BOM 付きの UTF-8、改行は CRLF）
 $readme = @"
@@ -51,10 +53,11 @@ Installation:
 
 Uninstalling:
 - Delete the "PRI Resonance Suppressor.vst3" folder.
-- Display settings are saved in %APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings.
-  Delete this file too if you want to remove everything.
+- Version 1.0.0 saved display settings in %APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings.
+  Later versions don't use this file, so delete it if it exists.
 
 Usage: see the README at $repository
+Changes in each version: CHANGELOG.md
 
 License: GNU Affero General Public License v3 (LICENSE.txt). WITHOUT ANY WARRANTY.
 Source code (tag v$version): $repository
@@ -72,10 +75,11 @@ Third-party licences: THIRD_PARTY_NOTICES.txt
 
 アンインストール:
 - 「PRI Resonance Suppressor.vst3」フォルダを削除します。
-- 表示の設定は %APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings に保存されています。
-  すべて消す場合は、このファイルも削除します。
+- バージョン 1.0.0 は、表示の設定を %APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings に保存していました。
+  以降のバージョンはこのファイルを使わないので、残っていれば削除します。
 
 使い方: $repository/blob/main/README.ja.md を参照してください。
+版ごとの変更点: CHANGELOG.ja.md
 
 ライセンス: GNU Affero General Public License v3（LICENSE.txt）。無保証です。
 ソースコード（タグ v$version）: $repository

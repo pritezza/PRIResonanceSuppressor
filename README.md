@@ -69,7 +69,7 @@ The plug-in appears as **PRI Resonance Suppressor** by **PRITEZZA**, in the Fx /
 
 **Uninstalling:**
 - Delete the `PRI Resonance Suppressor.vst3` folder.
-- Display settings are saved in `%APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings`. Delete this file too if you want to remove everything.
+- Version 1.0.0 saved display settings in `%APPDATA%\PRITEZZA\PRIResonanceSuppressor.settings`. Later versions don't use this file, so delete it if it exists.
 
 ## Usage
 
@@ -93,7 +93,7 @@ The plug-in appears as **PRI Resonance Suppressor** by **PRITEZZA**, in the Fx /
 | TIME | ATTACK | 1 – 200 ms (20 ms) | How quickly the reduction is applied. |
 | | RELEASE | 10 – 2000 ms (150 ms) | How quickly the reduction recovers. |
 | MODE | RESOLUTION | 1024 / 2048 / 4096 (1024) | FFT size. Larger sizes separate frequencies more finely, but add latency (see below). |
-| | Δ LISTEN | OFF / ON | Outputs only the removed sound, scaled by MIX. It always turns off when a project is loaded. |
+| | Δ LISTEN | OFF / ON | Outputs only the removed sound, scaled by MIX. |
 | OUTPUT | MIX | 0 – 100% (100%) | Balance between the processed and the unprocessed sound. |
 | | BYPASS | OFF / ON | Crossfades to the unprocessed sound. The latency stays the same. |
 | | Gear button | | Opens the settings screen. |
@@ -126,21 +126,21 @@ The latency equals the FFT size.
 
 ### Settings
 
-"Computer" settings are shared by all instances on the computer. "Project" settings are saved with the DAW project.
+Every setting, like every control on the panel, is saved with the DAW project. A newly inserted instance starts with the defaults.
 
-| Setting | Choices (default) | Saved in |
-|---|---|---|
-| THEME | VINTAGE / BLACK / SILVER (VINTAGE) | Computer |
-| UI SIZE | 75 / 100 / 125 / 150% (100%). Dragging the corner also changes it. | Project |
-| DISPLAY RATE | 15 / 30 / 60 FPS (30 FPS). Higher rates use more CPU. | Computer |
-| HI-RES FFT | OFF / ON (ON). See [Latency](#latency). | Project |
-| STEREO | LINKED: the same reduction on both channels (default).<br>L/R: left and right reduced separately.<br>M/S: mid and side reduced separately.<br>Works only on stereo tracks. L/R and M/S are shown at the bottom right of the display. | Project |
-| SILENCE GATE | −90 to −30 dBFS (−60). Quieter sound passes through unprocessed, still delayed by the same latency. | Project |
-| FALL SPEED | SLOW / MEDIUM / FAST: how fast the analyzer falls (15 / 45 / 120 dB per second, default MEDIUM). The GR meter always falls at 45 dB per second. | Computer |
-| PEAK HOLD | OFF / ON (OFF). Holds the input peaks for 2 seconds. | Computer |
-| RANGE | 90 dB / 60 dB (90 dB): the level range of the analyzer. | Computer |
-| LINES | INPUT / OUTPUT (both on): which spectrum lines to show. | Computer |
-| LINE GLOW | 3 LINES (default): the output line has a soft glow.<br>1 LINE: a single line, which uses less CPU. | Computer |
+| Setting | Choices (default) |
+|---|---|
+| THEME | VINTAGE / BLACK / SILVER (VINTAGE) |
+| UI SIZE | 75 / 100 / 125 / 150% (100%). Dragging the corner also changes it. |
+| DISPLAY RATE | 15 / 30 / 60 FPS (30 FPS). Higher rates use more CPU. |
+| HI-RES FFT | OFF / ON (ON). See [Latency](#latency). |
+| STEREO | LINKED: the same reduction on both channels (default).<br>L/R: left and right reduced separately.<br>M/S: mid and side reduced separately.<br>Works only on stereo tracks. L/R and M/S are shown at the bottom right of the display. |
+| SILENCE GATE | −90 to −30 dBFS (−60). Quieter sound passes through unprocessed, still delayed by the same latency. |
+| FALL SPEED | SLOW / MEDIUM / FAST: how fast the analyzer falls (15 / 45 / 120 dB per second, default MEDIUM). The GR meter always falls at 45 dB per second. |
+| PEAK HOLD | OFF / ON (OFF). Holds the input peaks for 2 seconds. |
+| RANGE | 90 dB / 60 dB (90 dB): the level range of the analyzer. |
+| LINES | INPUT / OUTPUT (both on): which spectrum lines to show. |
+| LINE GLOW | 3 LINES (default): the output line has a soft glow.<br>1 LINE: a single line, which uses less CPU. |
 
 ## How it works
 
@@ -187,6 +187,10 @@ The development tools are not built by default. These are the checks, the benchm
 | Bundle ID | `com.pritezza.PRIResonanceSuppressor` |
 
 DAW projects use these codes to find the plug-in again. Don't change them after a release.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each version.
 
 ## License
 

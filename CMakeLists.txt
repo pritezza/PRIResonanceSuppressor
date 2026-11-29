@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(PRIResonanceSuppressor VERSION 1.0.0 LANGUAGES C CXX)
+project(PRIResonanceSuppressor VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,6 +41,7 @@ target_sources(PRIResonanceSuppressor PRIVATE
     Source/PluginEditor.cpp
     Source/PluginEditor.h
     Source/Parameters.h
+    Source/DisplayOptions.h
     Source/ResonanceSuppressor.h
     Source/RackStyle.h
     Source/RackControls.h

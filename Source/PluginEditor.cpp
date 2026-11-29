@@ -283,50 +283,11 @@ void PanelFace::paintBrand (juce::Graphics& g) const
 }
 
 //==============================================================================
-namespace
-{
-    // 表示の設定（テーマ、更新頻度、アナライザー）はパソコンに保存する（全インスタンス・全プロジェクト共通）
-    std::unique_ptr<juce::PropertiesFile> openUserSettings()
-    {
-        juce::PropertiesFile::Options options;
-        options.applicationName = "PRIResonanceSuppressor";
-        options.folderName = "PRITEZZA";
-        options.filenameSuffix = ".settings";
-        options.osxLibrarySubFolder = "Application Support";
-        return std::make_unique<juce::PropertiesFile> (options);
-    }
-
-    constexpr const char* themeKey = "theme";
-    constexpr const char* frameRateKey = "frameRateIndex";
-    constexpr const char* fallSpeedKey = "fallSpeedIndex";
-    constexpr const char* rangeKey = "rangeIndex";
-    constexpr const char* peakHoldKey = "peakHold";
-    constexpr const char* showInputKey = "showInput";
-    constexpr const char* showOutputKey = "showOutput";
-    constexpr const char* lineGlowKey = "lineGlow";
-
-    rack::DisplayOptions loadOptions (juce::PropertiesFile& file)
-    {
-        using rack::DisplayOptions;
-        const DisplayOptions defaults;
-        auto index = [&file] (const char* key, int fallback, int count) { return juce::jlimit (0, count - 1, file.getIntValue (key, fallback)); };
-
-        DisplayOptions o;
-        o.theme = index (themeKey, defaults.theme, rack::Theme::numThemes);
-        o.frameRate = index (frameRateKey, defaults.frameRate, (int) std::size (DisplayOptions::frameRates));
-        o.fallSpeed = index (fallSpeedKey, defaults.fallSpeed, (int) std::size (DisplayOptions::fallSpeeds));
-        o.range = index (rangeKey, defaults.range, (int) std::size (DisplayOptions::ranges));
-        o.peakHold = file.getBoolValue (peakHoldKey, defaults.peakHold);
-        o.showInput = file.getBoolValue (showInputKey, defaults.showInput);
-        o.showOutput = file.getBoolValue (showOutputKey, defaults.showOutput);
-        o.lineGlow = file.getBoolValue (lineGlowKey, defaults.lineGlow);
-        return o;
-    }
-}
-
+// 表示の設定（テーマ、更新頻度、アナライザー）と倍率は、プロセッサーが持ってプロジェクトに保存する
 PRIResonanceSuppressorEditor::PRIResonanceSuppressorEditor (PRIResonanceSuppressorProcessor& p)
-    : AudioProcessorEditor (p), pluginProcessor (p), userSettings (openUserSettings()),
-      options (loadOptions (*userSettings)),
+    : AudioProcessorEditor (p), pluginProcessor (p),
+      restoreCount (p.getRestoreCount()),
+      options (p.getDisplayOptions()),
       theme (rack::Theme::get (options.theme)),
       panel (p, theme)
 {
@@ -375,17 +336,7 @@ void PRIResonanceSuppressorEditor::applyOptions (const rack::DisplayOptions& new
         startTimerHz (hz);
 
     if (save)
-    {
-        userSettings->setValue (themeKey, options.theme);
-        userSettings->setValue (frameRateKey, options.frameRate);
-        userSettings->setValue (fallSpeedKey, options.fallSpeed);
-        userSettings->setValue (rangeKey, options.range);
-        userSettings->setValue (peakHoldKey, options.peakHold);
-        userSettings->setValue (showInputKey, options.showInput);
-        userSettings->setValue (showOutputKey, options.showOutput);
-        userSettings->setValue (lineGlowKey, options.lineGlow);
-        userSettings->saveIfNeeded();
-    }
+        pluginProcessor.setDisplayOptions (options);
 }
 
 void PRIResonanceSuppressorEditor::resized()
@@ -413,6 +364,18 @@ void PRIResonanceSuppressorEditor::parentHierarchyChanged()
 
 void PRIResonanceSuppressorEditor::timerCallback()
 {
+    // ホストが状態を戻したら、表示の設定を読み直す（DAW の取り消しやプリセットの読み込みなど）
+    if (const int count = pluginProcessor.getRestoreCount(); count != restoreCount)
+    {
+        restoreCount = count;
+
+        if (const auto restored = pluginProcessor.getDisplayOptions(); restored != options)
+        {
+            panel.settings.setOptions (restored);
+            applyOptions (restored, false);
+        }
+    }
+
     // ホストが状態を戻して倍率が変わったら、画面の大きさを合わせる
     if (const float scale = pluginProcessor.getUiScale(); std::abs (scale - (float) getWidth() / RackPanel::designWidth) > 0.002f)
         setSize (juce::roundToInt (RackPanel::designWidth * scale), juce::roundToInt (RackPanel::designHeight * scale));

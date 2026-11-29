@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "DisplayOptions.h"
 #include "ResonanceSuppressor.h"
 
 // PRI Resonance Suppressor 本体。DSP は ResonanceSuppressor。
@@ -49,10 +50,16 @@ public:
     // 実際に使う FFT の次数（Hi-Res FFT で倍にした後）
     int currentFftOrder() const;
 
-    // エディターの倍率（0.5〜1.5）。プロジェクトに保存する。状態の保存はホストが別のスレッドで呼ぶことがあるので、
-    // APVTS の ValueTree ではなくここに持ち、保存・復元のときだけ ValueTree とやりとりする
-    float getUiScale() const       { return uiScale.load(); }
-    void setUiScale (float scale)  { uiScale = juce::jlimit (0.5f, 1.5f, scale); }
+    // エディターの倍率（0.5〜1.5）と表示の設定。どちらもプロジェクトに保存する。
+    // 状態の保存はホストが別のスレッドで呼ぶことがあるので、APVTS の ValueTree ではなくここに持ち、保存・復元のときだけ ValueTree とやりとりする。
+    // 変えたら、プロジェクトが変更されたことをホストに知らせる（パラメータではないので、知らせないと DAW が保存を促さない）
+    float getUiScale() const { return uiScale.load(); }
+    void setUiScale (float scale);
+    rack::DisplayOptions getDisplayOptions() const;
+    void setDisplayOptions (const rack::DisplayOptions&);
+
+    // 状態を復元するたびに増える。開いているエディターは、これが変わったら表示の設定を読み直す
+    int getRestoreCount() const { return restoreCount.load(); }
 
 private:
     void processChunk (juce::AudioBuffer<float>& buffer);
@@ -80,6 +87,9 @@ private:
     juce::AudioParameterBool* bypassParam = nullptr;
     std::atomic<double> preparedSampleRate { 0.0 };
     std::atomic<float> uiScale { 1.0f };
+    rack::DisplayOptions displayOptions;
+    mutable juce::SpinLock displayOptionsLock;
+    std::atomic<int> restoreCount { 0 };
 
     // MIX とバイパス用: 元の音を DSP と同じサンプル数だけ遅らせて取っておく。
     // MIX は 50 ms で、バイパスは 20 ms で切り替わる

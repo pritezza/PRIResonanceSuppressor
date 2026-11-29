@@ -9,7 +9,6 @@
 // 3. 遅延の変更: RESOLUTION を変えたあと、ホスト側に新しい遅延が届くか
 // 4. 状態の保存と復元: 別のインスタンスに読み込んで、パラメータが同じになるか
 // 5. エディターが開けるか（大きさ）
-// パソコンの表示設定は実行前の内容に戻す
 // 使い方: PluginHostTest <plugin.vst3> ...
 namespace
 {
@@ -251,23 +250,12 @@ int main (int argc, char* argv[])
         return 1;
     }
 
-    // エディターを開くとパソコンの表示設定を読むので、念のため退避して最後に戻す
-    const auto settingsFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-                                  .getChildFile ("PRITEZZA").getChildFile ("PRIResonanceSuppressor.settings");
-    const bool hadSettings = settingsFile.existsAsFile();
-    const auto savedSettings = hadSettings ? settingsFile.loadFileAsString() : juce::String();
-
     juce::AudioPluginFormatManager formats;
     formats.addFormat (std::make_unique<juce::VST3PluginFormat>());
 
     const auto cwd = juce::File::getCurrentWorkingDirectory();
     for (int i = 1; i < argc; ++i)
         checkPlugin (formats, cwd.getChildFile (juce::String::fromUTF8 (argv[i])));
-
-    if (hadSettings)
-        settingsFile.replaceWithText (savedSettings);
-    else
-        settingsFile.deleteFile();
 
     return 0;
 }
