@@ -24,9 +24,11 @@ RackPanel::RackPanel (PRIResonanceSuppressorProcessor& processor, const rack::Th
       mixKnob (processor.getState(), params::mix, "MIX", 64, rack::knobPointer, themeToUse),
       resolutionSwitch (processor.getState(), themeToUse),
       listenSwitch (juce::String::fromUTF8 ("\xce\x94 LISTEN"), themeToUse),
+      soloSwitch ("SOURCE", themeToUse, "SOLO", "POLY"),
       bypassButton (themeToUse),
       gearButton (themeToUse),
       listenAttachment (processor.getState(), params::listen, listenSwitch),
+      soloAttachment (processor.getState(), params::solo, soloSwitch),
       bypassAttachment (processor.getState(), params::bypass, bypassButton)
 {
     setOpaque (true);
@@ -38,7 +40,7 @@ RackPanel::RackPanel (PRIResonanceSuppressorProcessor& processor, const rack::Th
     highKnob.setConstraint ([low] (double v) { return juce::jmax (v, (double) low->load()); });
 
     for (auto* c : std::initializer_list<juce::Component*> { &face, &lcd, &grMeter, &lowKnob, &highKnob, &widthKnob, &thresholdKnob, &depthKnob,
-                                                             &attackKnob, &releaseKnob, &mixKnob, &resolutionSwitch, &listenSwitch, &bypassButton,
+                                                             &attackKnob, &releaseKnob, &mixKnob, &resolutionSwitch, &listenSwitch, &soloSwitch, &bypassButton,
                                                              &gearButton })
         addAndMakeVisible (c);
 
@@ -68,15 +70,19 @@ void RackPanel::resized()
         }
     };
 
-    placeKnobs ({ &lowKnob, &highKnob, &widthKnob }, 248, 66, 6);
-    placeKnobs ({ &thresholdKnob, &depthKnob }, 486, 100, 8);
-    placeKnobs ({ &attackKnob, &releaseKnob }, 722, 66, 6);
-    placeKnobs ({ &mixKnob }, 1084, 64, 0);
+    // 各グループの左端と幅は PanelFace::paint の見出しと合わせる
+    placeKnobs ({ &lowKnob, &highKnob, &widthKnob }, 244, 66, 6);
+    placeKnobs ({ &thresholdKnob, &depthKnob }, 470, 100, 8);
+    placeKnobs ({ &attackKnob, &releaseKnob }, 694, 66, 6);
+    placeKnobs ({ &mixKnob }, 1090, 64, 0);
 
-    resolutionSwitch.setBounds (888, 503, 118, 83);
-    listenSwitch.setBounds (1004, 515, 52, 71);
+    // 2 つのレバー（左が SOURCE、右が Δ LISTEN）は、下の文字がくっつかない間隔に置く。
+    // SOURCE は RESOLUTION の右端（"4096" の文字）にかからないようにする（重なるとそこを押したときにレバーが反応する）
+    resolutionSwitch.setBounds (848, 503, 118, 83);
+    soloSwitch.setBounds (966, 515, 52, 71);
+    listenSwitch.setBounds (1022, 515, 52, 71);
     // ボタンの下は、パネルに落ちる影の分を空けておく
-    bypassButton.setBounds (1150, 536, 56, 58);
+    bypassButton.setBounds (1156, 536, 56, 58);
     gearButton.setBounds (196, 552, 32, 40);
 
     settings.setBounds (getLocalBounds());
@@ -168,11 +174,12 @@ void PanelFace::paint (juce::Graphics& g)
 
     paintBrand (g);
 
-    drawGroupHeader (g, theme, "DETECT", { 248.0f, 475.0f, 210.0f, 14.0f });
-    drawGroupHeader (g, theme, "REDUCE", { 486.0f, 445.0f, 208.0f, 14.0f });
-    drawGroupHeader (g, theme, "TIME", { 722.0f, 475.0f, 138.0f, 14.0f });
-    drawGroupHeader (g, theme, "MODE", { 888.0f, 475.0f, 168.0f, 14.0f });
-    drawGroupHeader (g, theme, "OUTPUT", { 1084.0f, 475.0f, 122.0f, 14.0f });
+    // 各グループの位置は RackPanel::resized のつまみの配置と合わせる
+    drawGroupHeader (g, theme, "DETECT", { 244.0f, 475.0f, 210.0f, 14.0f });
+    drawGroupHeader (g, theme, "REDUCE", { 470.0f, 445.0f, 208.0f, 14.0f });
+    drawGroupHeader (g, theme, "TIME", { 694.0f, 475.0f, 138.0f, 14.0f });
+    drawGroupHeader (g, theme, "MODE", { 848.0f, 475.0f, 226.0f, 14.0f });
+    drawGroupHeader (g, theme, "OUTPUT", { 1090.0f, 475.0f, 122.0f, 14.0f });
 
     // 上下の縁（上は光を受け、下は影）
     g.setColour (theme.edgeTop);

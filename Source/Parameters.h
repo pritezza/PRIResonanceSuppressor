@@ -20,6 +20,7 @@ namespace params
     inline constexpr const char* bypass = "bypass";
     inline constexpr const char* hiResFft = "hiResFft";
     inline constexpr const char* stereo = "stereo";
+    inline constexpr const char* solo = "solo";
 
     // ステレオの扱い（stereo パラメータの値）
     enum StereoMode { stereoLinked, stereoDual, stereoMidSide };
@@ -113,6 +114,18 @@ namespace params
         layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { stereo, versionHint }, "Stereo",
                                                                   juce::StringArray { "Linked", "L/R", "M/S" }, stereoLinked,
                                                                   juce::AudioParameterChoiceAttributes().withAutomatable (false)));
+
+        // 音源: OFF は POLY（ミックスなど、いろいろな音が重なったもの）、ON は SOLO（ボーカルや単音の楽器）。
+        // 単音では倍音どうしの間が谷になり、ふつうの倍音まで突出に見えるので、比べ方を変える（ResonanceSuppressor 参照）。
+        // 切り替えると削り方が急に変わるのでオートメーション不可
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { solo, versionHint }, "Solo Source", false,
+                                                                juce::AudioParameterBoolAttributes().withAutomatable (false)
+                                                                    .withStringFromValueFunction ([] (bool on, int) { return on ? "Solo" : "Poly"; })
+                                                                    .withValueFromStringFunction ([] (const juce::String& text)
+                                                                    {
+                                                                        const auto t = text.trim().toLowerCase();
+                                                                        return t == "solo" || t == "on" || t == "1" || t == "true" || t == "yes";
+                                                                    })));
 
         return layout;
     }

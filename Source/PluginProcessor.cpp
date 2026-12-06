@@ -21,6 +21,7 @@ PRIResonanceSuppressorProcessor::PRIResonanceSuppressorProcessor()
     mix = state.getRawParameterValue (params::mix);
     hiResFft = state.getRawParameterValue (params::hiResFft);
     stereo = state.getRawParameterValue (params::stereo);
+    solo = state.getRawParameterValue (params::solo);
     bypassParam = dynamic_cast<juce::AudioParameterBool*> (state.getParameter (params::bypass));
     jassert (bypassParam != nullptr);
 
@@ -160,6 +161,7 @@ void PRIResonanceSuppressorProcessor::processChunk (juce::AudioBuffer<float>& bu
     suppressor.peakWidthOctaves = 1.0f / juce::jmax (1.0f, width->load());
     suppressor.silenceThresholdDb = silence->load();
     suppressor.listenToRemovedSignal = listen->load() >= 0.5f;
+    suppressor.soloSource = solo->load() >= 0.5f;
 
     // ステレオの扱い（2 チャンネルのときだけ）。M/S は DSP の前後で変換する
     const int stereoMode = channels == 2 ? juce::jlimit (0, 2, juce::roundToInt (stereo->load())) : params::stereoLinked;
@@ -341,6 +343,16 @@ void PRIResonanceSuppressorProcessor::setStateInformation (const void* data, int
         if (! displayTree.isValid())
             if (auto child = tree.getChildWithProperty ("id", params::listen); child.isValid())
                 child.setProperty ("value", 0.0f, nullptr);
+
+        // SOURCE がないのは 1.1.0 以前で保存した状態。replaceState は状態にないパラメータを今の値のまま残すので、
+        // 既定の POLY を足しておく（SOLO にしたインスタンスに古いプリセットを読み込んだときも POLY に戻る）
+        if (! tree.getChildWithProperty ("id", params::solo).isValid())
+        {
+            juce::ValueTree child ("PARAM");
+            child.setProperty ("id", params::solo, nullptr);
+            child.setProperty ("value", 0.0f, nullptr);
+            tree.appendChild (child, nullptr);
+        }
 
         {
             const juce::SpinLock::ScopedLockType lock (displayOptionsLock);

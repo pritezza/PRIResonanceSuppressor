@@ -56,10 +56,10 @@ private:
     rack::Knob attackKnob, releaseKnob;
     rack::Knob mixKnob;
     rack::ResolutionSwitch resolutionSwitch;
-    rack::LeverSwitch listenSwitch;
+    rack::LeverSwitch listenSwitch, soloSwitch;
     rack::BypassButton bypassButton;
     rack::GearButton gearButton;
-    ButtonAttachment listenAttachment, bypassAttachment;
+    ButtonAttachment listenAttachment, soloAttachment, bypassAttachment;
 };
 
 class PRIResonanceSuppressorEditor final : public juce::AudioProcessorEditor,

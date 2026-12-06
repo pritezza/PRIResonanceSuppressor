@@ -118,6 +118,15 @@ namespace rack
             gateValueArea = juce::Rectangle<int> (columnX (0) + labelWidth + controlsWidth - 86, gateY + 5, 86, 26);
 
             closeButton.setBounds (card.getRight() - padding - 96, card.getBottom() - padding - 37, 96, 37);
+
+            // 左下のバージョンとライセンスは、文字のある幅だけをリンクにする
+            const auto font = noteFont();
+            float textWidth = 0.0f;
+
+            for (const auto& line : aboutLines())
+                textWidth = juce::jmax (textWidth, juce::GlyphArrangement::getStringWidth (font, line));
+
+            aboutArea = juce::Rectangle<int> (columnX (0), card.getBottom() - padding - 37, juce::roundToInt (textWidth) + 4, 37);
         }
 
         void paint (juce::Graphics& g) override
@@ -166,27 +175,50 @@ namespace rack
             g.drawText (gateSlider.getTextFromValue (gateSlider.getValue()), gateValueArea, juce::Justification::centredRight, false);
 
             g.setColour (theme.muted);
-            g.setFont (silkscreen (9.5f, false, 0.04f));
+            g.setFont (noteFont());
             g.drawFittedText ("All settings are saved with the project.\n"
                               "A new instance starts with the default settings.",
                               juce::Rectangle<int> (columnX (1), card.getBottom() - padding - 37, columnWidth - 110, 37),
                               juce::Justification::centredLeft, 2);
 
-            // 左下: 名前とバージョン、著作権とライセンス
-            g.drawFittedText (juce::String (JucePlugin_Name) + " " + JucePlugin_VersionString + "\n"
-                                  + juce::String::fromUTF8 ("\xc2\xa9 2026 PRITEZZA \xc2\xb7 GNU AGPL v3 \xc2\xb7 No warranty"),
+            // 左下: 名前とバージョン、著作権とライセンス（クリックで作者のページを開く）
+            g.drawFittedText (aboutLines().joinIntoString ("\n"),
                               juce::Rectangle<int> (columnX (0), card.getBottom() - padding - 37, columnWidth, 37),
                               juce::Justification::centredLeft, 2);
         }
 
-        // カードの外をクリックしたら閉じる
+        // カードの外をクリックしたら閉じる。左下のバージョンとライセンスをクリックしたら、作者のページをブラウザで開く
         void mouseDown (const juce::MouseEvent& e) override
         {
-            if (! card.contains (e.getPosition()) && onClose)
+            if (aboutArea.contains (e.getPosition()))
+                juce::URL (aboutUrl).launchInDefaultBrowser();
+            else if (! card.contains (e.getPosition()) && onClose)
                 onClose();
         }
 
+        // 左下のリンクの上では指のカーソルにする
+        void mouseMove (const juce::MouseEvent& e) override
+        {
+            setMouseCursor (aboutArea.contains (e.getPosition()) ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+        }
+
+        void mouseExit (const juce::MouseEvent&) override
+        {
+            setMouseCursor (juce::MouseCursor::NormalCursor);
+        }
+
     private:
+        static constexpr const char* aboutUrl = "https://github.com/pritezza";
+
+        static juce::StringArray aboutLines()
+        {
+            return { juce::String (JucePlugin_Name) + " " + JucePlugin_VersionString,
+                     juce::String::fromUTF8 ("\xc2\xa9 2026 PRITEZZA \xc2\xb7 GNU AGPL v3 \xc2\xb7 No warranty") };
+        }
+
+        // 下の注記（左下のバージョンと右下の説明）の文字
+        static juce::Font noteFont() { return silkscreen (9.5f, false, 0.04f); }
+
         static constexpr int cardWidth = 1000, cardHeight = 462, padding = 24, columnGap = 40;
         static constexpr int columnWidth = (cardWidth - padding * 2 - columnGap) / 2;
         static constexpr int labelWidth = 150, controlsWidth = columnWidth - labelWidth, buttonGap = 8;
@@ -301,6 +333,6 @@ namespace rack
         juce::Slider gateSlider;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> gateAttachment;
         CapButton closeButton;
-        juce::Rectangle<int> card, gateValueArea;
+        juce::Rectangle<int> card, gateValueArea, aboutArea;
     };
 }

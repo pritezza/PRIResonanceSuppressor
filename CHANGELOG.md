@@ -4,6 +4,23 @@
 
 Changes to PRI Resonance Suppressor. The newest version is at the top.
 
+## 1.2.0 (2026-12-06)
+
+### Added
+
+- **A SOURCE switch (POLY / SOLO) in the MODE section of the panel.**
+  - POLY (the default) works as before. It suits mixes and other material with many sounds at once.
+  - SOLO suits vocals and single-note instruments.
+    - In a single voice there are gaps between the harmonics, so the previous behaviour (POLY) treated ordinary harmonics, especially the fundamental and other low ones, as resonances and reduced them.
+    - SOLO compares each harmonic with its neighbours and reduces only the ones that stand out.
+  - SOLO also works on mixes. At the same THRESHOLD it reduces less than POLY, so use a lower THRESHOLD.
+  - SOURCE is saved with the project. It can't be automated.
+- Clicking the version and licence at the bottom left of the settings screen opens the developer's page (https://github.com/pritezza) in your browser.
+
+### Changed
+
+- The controls on the panel are spaced slightly closer together to make room for the SOURCE switch.
+
 ## 1.1.0 (2026-11-29)
 
 ### Changed

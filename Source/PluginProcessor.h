@@ -84,6 +84,7 @@ private:
     std::atomic<float>* mix = nullptr;
     std::atomic<float>* hiResFft = nullptr;
     std::atomic<float>* stereo = nullptr;
+    std::atomic<float>* solo = nullptr;
     juce::AudioParameterBool* bypassParam = nullptr;
     std::atomic<double> preparedSampleRate { 0.0 };
     std::atomic<float> uiScale { 1.0f };

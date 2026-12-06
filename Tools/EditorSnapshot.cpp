@@ -14,6 +14,7 @@
 // 1d. ステレオの扱い（左右共通 / 左右別 / M/S）: 削らない設定での一致（途中の切り替えを含む）と、片側・左右差だけの共振の削れ方
 // 1b. MIX の確認: 0% と 50% の出力が「元の音 +（処理後 − 元の音）× MIX」と一致するか
 // 1e. 崖（MP3 の高域カット、ローカット）の手前を削らないか。崖の近くの本物の共振は削るか
+// 1f. 単音（SOURCE の POLY / SOLO）: 声のような単音で、ふつうの倍音を削らず、強すぎる倍音だけを削るか
 // 3. 液晶の線のドラッグ、RESOLUTION のホイール・ドラッグ・クリック、設定画面の UI SIZE の確認
 // 使い方: EditorSnapshot <出力フォルダ>
 namespace
@@ -339,21 +340,28 @@ namespace
         xml->removeChildElement (xml->getChildByName (rack::DisplayOptions::treeType), true);
         juce::MemoryBlock oldData;
         juce::AudioProcessor::copyXmlToBinary (*xml, oldData);
+        // 古い状態には SOURCE もないので、SOLO にしてあるインスタンスに読み込んでも POLY に戻る
+        xml->removeChildElement (xml->getChildByAttribute ("id", params::solo), true);
+        oldData.reset();
+        juce::AudioProcessor::copyXmlToBinary (*xml, oldData);
         PRIResonanceSuppressorProcessor fromOld;
+        setParameter (fromOld, params::solo, 1.0f);
         fromOld.setStateInformation (oldData.getData(), (int) oldData.getSize());
         std::cout << "1.0.0 state restore: listen " << fromOld.getState().getRawParameterValue (params::listen)->load()
-                  << ", uiScale " << fromOld.getUiScale() << ", theme " << fromOld.getDisplayOptions().theme << std::endl;
+                  << ", uiScale " << fromOld.getUiScale() << ", theme " << fromOld.getDisplayOptions().theme
+                  << ", solo (was on) " << fromOld.getState().getRawParameterValue (params::solo)->load() << std::endl;
     }
 
     // 崖（MP3 の高域カット、ローカット）の手前を共振と見誤らないか。ピンクノイズ（共振は任意）を切り落として 3 秒処理し、
     // fromHz〜toHz での削る量（最後の 1 秒の平均）の最大を出す。DEPTH は既定の 9 dB
     void checkEdge (const char* name, float resonanceDb, float resonanceHz, float lowpassHz, float highpassHz,
-                    float lowHz, float highHz, float width, float threshold, float fromHz, float toHz)
+                    float lowHz, float highHz, float width, float threshold, float fromHz, float toHz, bool solo = false)
     {
         constexpr double sampleRate = 48000.0;
         constexpr int blockSize = 480;
 
         PRIResonanceSuppressorProcessor processor;
+        setParameter (processor, params::solo, solo ? 1.0f : 0.0f);
         setParameter (processor, params::minHz, lowHz);
         setParameter (processor, params::maxHz, highHz);
         setParameter (processor, params::width, width);
@@ -408,6 +416,127 @@ namespace
         checkEdge ("resonance +18 dB at 14 kHz, no cut, 13-15 kHz", 18.0f, 14000.0f, 0.0f, 0.0f, 1000.0f, 20000.0f, 6.0f, 6.0f, 13000.0f, 15000.0f);
         checkEdge ("no cut, pink only, 1-20 kHz (WIDTH 1/6, THR 6)", 0.0f, 3870.0f, 0.0f, 0.0f, 1000.0f, 20000.0f, 6.0f, 6.0f, 1000.0f, 20000.0f);
         checkEdge ("resonance +18 dB at 3870 Hz, no cut, 3-5 kHz", 18.0f, 3870.0f, 0.0f, 0.0f, 1000.0f, 10000.0f, 6.0f, 6.0f, 3000.0f, 5000.0f);
+
+        // 単音（SOLO）でも、ノイズのような音と MP3 の高域カットで誤って削らないか
+        checkEdge ("SOLO: no cut, pink only, 1-20 kHz (WIDTH 1/6, THR 6)", 0.0f, 3870.0f, 0.0f, 0.0f, 1000.0f, 20000.0f, 6.0f, 6.0f, 1000.0f, 20000.0f, true);
+        checkEdge ("SOLO: MP3-like cut at 16 kHz, 8-16 kHz (WIDTH 1/6, THR 6)", 0.0f, 3870.0f, 16000.0f, 0.0f, 1000.0f, 20000.0f, 6.0f, 6.0f, 8000.0f, 16000.0f, true);
+        checkEdge ("SOLO: resonance +18 dB at 3870 Hz, no cut, 3-5 kHz", 18.0f, 3870.0f, 0.0f, 0.0f, 1000.0f, 10000.0f, 6.0f, 6.0f, 3000.0f, 5000.0f, true);
+    }
+
+    // 単音（SOURCE の POLY / SOLO）: 声のような単音（基音 f0 の倍音に、母音のようななだらかな山を 3 つ付け、ビブラートをかける）の、
+    // 3 kHz に近い倍音を 1 本だけ +12 dB 強くして共振の代わりにする。検出範囲 100 Hz〜10 kHz、ほかは既定値で 3 秒処理し、
+    // 最後の 1 秒の平均の削る量を、ふつうの倍音（共振の倍音を除く）と共振の倍音で比べる
+    void checkSolo (float f0, bool solo)
+    {
+        constexpr double sampleRate = 48000.0;
+        constexpr int blockSize = 480;
+        constexpr float resonanceHz = 3000.0f;
+
+        PRIResonanceSuppressorProcessor processor;
+        setParameter (processor, params::minHz, 100.0f);
+        setParameter (processor, params::maxHz, 10000.0f);
+        setParameter (processor, params::solo, solo ? 1.0f : 0.0f);
+        processor.prepareToPlay (sampleRate, blockSize);
+
+        const int numHarmonics = (int) (12000.0f / f0);
+        const int resonant = juce::roundToInt (resonanceHz / f0);
+        std::vector<float> gains ((size_t) numHarmonics + 1, 0.0f);
+        std::vector<double> phases ((size_t) numHarmonics + 1, 0.0);
+
+        for (int n = 1; n <= numHarmonics; ++n)
+        {
+            // 母音のような山（700 / 1200 / 2600 Hz、幅は約 1/2 オクターブ、+10 dB）を、-6 dB/oct の倍音に重ねる
+            const float octaves = std::log2 ((float) n * f0);
+            float formantDb = 0.0f;
+
+            for (float formant : { 700.0f, 1200.0f, 2600.0f })
+                formantDb = juce::jmax (formantDb, 10.0f * std::exp (-std::pow ((octaves - std::log2 (formant)) / 0.25f, 2.0f)));
+
+            gains[(size_t) n] = juce::Decibels::decibelsToGain (formantDb + (n == resonant ? 12.0f : 0.0f)) * 0.1f / (float) n;
+        }
+
+        juce::AudioBuffer<float> buffer (2, blockSize);
+        juce::MidiBuffer midi;
+        juce::Random random (9);
+        std::vector<double> sum (ResonanceSuppressor::maxBins, 0.0);
+        int frames = 0;
+        long long sampleIndex = 0;
+
+        for (int block = 0; block < juce::roundToInt (3.0 * sampleRate / blockSize); ++block)
+        {
+            for (int i = 0; i < blockSize; ++i, ++sampleIndex)
+            {
+                // ビブラート: 5 Hz、±0.5%
+                const double pitch = f0 * (1.0 + 0.005 * std::sin (juce::MathConstants<double>::twoPi * 5.0 * (double) sampleIndex / sampleRate));
+                double sample = (random.nextFloat() * 2.0f - 1.0f) * 0.0003;
+
+                for (int n = 1; n <= numHarmonics; ++n)
+                {
+                    auto& phase = phases[(size_t) n];
+                    phase += juce::MathConstants<double>::twoPi * pitch * n / sampleRate;
+                    sample += gains[(size_t) n] * std::sin (phase);
+                }
+
+                for (int ch = 0; ch < 2; ++ch)
+                    buffer.setSample (ch, i, (float) sample);
+            }
+
+            processor.processBlock (buffer, midi);
+
+            if (block * blockSize >= 2.0 * sampleRate)
+            {
+                for (int k = 0; k < processor.getSuppressor().getDisplayNumBins(); ++k)
+                    sum[(size_t) k] += processor.getSuppressor().getDisplayReductionDb (k);
+
+                ++frames;
+            }
+        }
+
+        // 各倍音の位置（ビブラートの分 ±2 ビン）での最大
+        const float binHz = processor.getSuppressor().getDisplayBinHz();
+        auto reductionAt = [&] (float hz)
+        {
+            double best = 0.0;
+            const int centre = juce::roundToInt (hz / binHz);
+
+            for (int k = juce::jmax (1, centre - 2); k <= centre + 2; ++k)
+                best = juce::jmax (best, sum[(size_t) k] / frames);
+
+            return best;
+        };
+
+        // 共振の倍音の ±1/6 オクターブにある倍音は別に数える（中心の範囲 ±WIDTH/2 と、削る量を周波数方向にならす ±WIDTH/2 が重なる。既定の WIDTH は 1/6）
+        double worst = 0.0, total = 0.0, nearWorst = 0.0;
+        int count = 0, worstHarmonic = 0;
+
+        for (int n = 1; n <= numHarmonics && (float) n * f0 <= 10000.0f; ++n)
+        {
+            if (n == resonant || (float) n * f0 < 100.0f)
+                continue;
+
+            const double r = reductionAt ((float) n * f0);
+
+            if (std::abs (std::log2 ((float) n / (float) resonant)) <= 1.0f / 6.0f)
+            {
+                nearWorst = juce::jmax (nearWorst, r);
+                continue;
+            }
+
+            total += r;
+            ++count;
+
+            if (r > worst)
+            {
+                worst = r;
+                worstHarmonic = n;
+            }
+        }
+
+        std::cout << "solo source " << (solo ? "SOLO" : "POLY") << ", f0 " << juce::roundToInt (f0) << " Hz: ordinary harmonics mean "
+                  << juce::String (total / juce::jmax (1, count), 1) << " dB, max " << juce::String (worst, 1) << " dB"
+                  << (worst > 0.0 ? " at " + juce::String (juce::roundToInt (worstHarmonic * f0)) + " Hz" : juce::String())
+                  << "; next to the resonance max " << juce::String (nearWorst, 1) << " dB"
+                  << "; resonant harmonic (" << juce::roundToInt (resonant * f0) << " Hz, +12 dB) " << juce::String (reductionAt (resonant * f0), 1) << " dB" << std::endl;
     }
 
     // DEPTH 24 dB（最大）で強い共振を削ったとき、GR の LED が 24 まで全部点くか
@@ -475,6 +604,10 @@ int main (int argc, char* argv[])
     checkStereo();
     checkStateAndLatency();
     checkEdges();
+
+    for (float f0 : { 110.0f, 220.0f, 440.0f })
+        for (bool solo : { false, true })
+            checkSolo (f0, solo);
 
     const auto outDir = juce::File::getCurrentWorkingDirectory().getChildFile (argc > 1 ? argv[1] : ".");
     outDir.createDirectory();
@@ -651,6 +784,21 @@ int main (int argc, char* argv[])
         settings->setVisible (true);
         runWithEditor (10);
         std::cout << "rack_settings.png: " << writePng (*editor, outDir.getChildFile ("rack_settings.png")) << std::endl;
+
+        // 左下のバージョンとライセンス（作者のページへのリンク）の上だけ、指のカーソルになるか（クリックはブラウザが開くので試さない）
+        {
+            const auto source = juce::Desktop::getInstance().getMainMouseSource();
+            auto cursorAt = [&] (juce::Point<float> p)
+            {
+                settings->mouseMove (juce::MouseEvent (source, p, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, settings, settings,
+                                                       juce::Time::getCurrentTime(), p, juce::Time::getCurrentTime(), 0, false));
+                return settings->getMouseCursor() == juce::MouseCursor::PointingHandCursor ? "hand" : "normal";
+            };
+
+            // カードは 1000×462 で中央（左上 140, 73）。左下の文字は x 164〜、y 488〜525 あたり
+            std::cout << "about link cursor: on text " << cursorAt ({ 180.0f, 505.0f }) << ", right of text " << cursorAt ({ 600.0f, 505.0f })
+                      << ", above " << cursorAt ({ 180.0f, 470.0f }) << std::endl;
+        }
         settings->setVisible (false);
 
         findButton ("ON", 1)->triggerClick();   // PEAK HOLD

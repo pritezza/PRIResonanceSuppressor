@@ -17,6 +17,7 @@ It finds narrow peaks that stick out of the surrounding spectrum, such as ringin
   - Set how narrow a peak must be with WIDTH.
   - Set how far a peak must stick out with THRESHOLD.
 - **Reduction controls.** Set the maximum reduction with DEPTH, and its speed with ATTACK and RELEASE.
+- **Two source types:** POLY for mixes, SOLO for vocals and single-note instruments, so ordinary harmonics aren't mistaken for resonances.
 - **Δ LISTEN** plays only what is being removed. **MIX** blends in the unprocessed sound.
 - **Stereo modes:** LINKED, L/R or M/S.
 - **Built-in analyzer** showing the input, the output and the reduction at every frequency.
@@ -75,7 +76,7 @@ The plug-in appears as **PRI Resonance Suppressor** by **PRITEZZA**, in the Fx /
 
 ### Quick start
 
-1. Insert the plug-in on a track that rings or sounds harsh, for example vocals, acoustic guitar, overheads or a mix bus.
+1. Insert the plug-in on a track that rings or sounds harsh, for example vocals, acoustic guitar, overheads or a mix bus. On a vocal or a single-note instrument, set SOURCE to SOLO.
 2. Set LOW and HIGH to cover the problem area. You can turn the knobs or drag the dashed lines on the display.
 3. Lower THRESHOLD until the shaded reduction appears on the problem peaks.
 4. Set DEPTH to how much you want to take off.
@@ -93,6 +94,7 @@ The plug-in appears as **PRI Resonance Suppressor** by **PRITEZZA**, in the Fx /
 | TIME | ATTACK | 1 – 200 ms (20 ms) | How quickly the reduction is applied. |
 | | RELEASE | 10 – 2000 ms (150 ms) | How quickly the reduction recovers. |
 | MODE | RESOLUTION | 1024 / 2048 / 4096 (1024) | FFT size. Larger sizes separate frequencies more finely, but add latency (see below). |
+| | SOURCE | POLY / SOLO (POLY) | POLY: for mixes and anything with many sounds at once.<br>SOLO: for vocals and single-note instruments. Each peak is compared with its neighbouring peaks, so ordinary harmonics aren't mistaken for resonances. |
 | | Δ LISTEN | OFF / ON | Outputs only the removed sound, scaled by MIX. |
 | OUTPUT | MIX | 0 – 100% (100%) | Balance between the processed and the unprocessed sound. |
 | | BYPASS | OFF / ON | Crossfades to the unprocessed sound. The latency stays the same. |
@@ -108,6 +110,8 @@ The plug-in appears as **PRI Resonance Suppressor** by **PRITEZZA**, in the Fx /
 - For thin, ringing peaks, try a narrow WIDTH (1/24 – 1/48) with RESOLUTION 2048 or 4096.
 - For broader harshness, or when you need low latency, try a wide WIDTH (1/3 – 1/6) with RESOLUTION 1024.
 - Steady tones inside the detection range, such as long synth notes, also stick out from their surroundings and get reduced. Narrow the range or raise THRESHOLD if that happens.
+- On vocals and single-note instruments, set SOURCE to SOLO. In POLY, the gaps between the harmonics make ordinary harmonics, especially the fundamental and other low ones, look like resonances, so they get reduced. SOLO compares each harmonic with its neighbours and reduces only the ones that stand out.
+- SOLO also works on mixes. At the same THRESHOLD it reduces less than POLY, so use it with a lower THRESHOLD. Compare the two by ear.
 
 ### Latency
 
@@ -120,7 +124,7 @@ The latency equals the FFT size.
 | 4096 | 93 ms | 85 ms |
 
 - With HI-RES FFT on (the default), the FFT size is doubled at 88.2/96 kHz and quadrupled at 176.4/192 kHz. The frequency resolution and the latency in milliseconds therefore stay the same as at 44.1/48 kHz.
-- RESOLUTION, HI-RES FFT and STEREO change the latency or the way the sound is processed, so they can't be automated.
+- RESOLUTION, HI-RES FFT, STEREO and SOURCE change the latency or the way the sound is processed, so they can't be automated.
 - Some DAWs update their delay compensation only after playback stops.
 - Changing RESOLUTION causes a short glitch in the sound.
 

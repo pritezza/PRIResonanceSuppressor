@@ -36,9 +36,10 @@ It prints one line per result. There is no automatic pass or fail; compare the n
 | MIX | Checks that the output at MIX 0% and 50% equals dry + (wet − dry) × MIX. | −200 dB |
 | GR meter | Cuts a strong resonance with DEPTH 24 dB and counts the lit LEDs. | 10 / 10 |
 | Stereo modes | Checks that nothing changes when nothing is cut, in every mode and while switching. It then adds a resonance only in R, or only in the side signal. | L/R leaves L almost untouched; M/S leaves mid almost untouched |
-| Latency and state | Checks that RESOLUTION changes the reported latency while stopped. Checks that restoring a state brings back the UI size, Δ LISTEN and the display settings, and that a new instance starts with the default theme. A state saved by version 1.0.0 (no display settings) turns Δ LISTEN off. | 1024 → 4096; uiScale 1.25, listen 1, display options same, new instance theme 2 (VINTAGE); 1.0.0 state: listen 0, uiScale 1.25, theme 2 |
-| Band-limited material | Feeds pink noise cut like an MP3 (16 / 19.5 kHz) or with a low cut (80 Hz), then real resonances just below the cutoff. | Near 0 dB on the plain cutoffs. Resonances below the cutoff are still cut. |
-| Mouse | Drags the detection-range lines, operates RESOLUTION (wheel, drag, click), and selects UI SIZE. | LOW and HIGH never cross |
+| Latency and state | Checks that RESOLUTION changes the reported latency while stopped. Checks that restoring a state brings back the UI size, Δ LISTEN and the display settings, and that a new instance starts with the default theme. A state saved by version 1.0.0 (no display settings) turns Δ LISTEN off, and a state without SOURCE (1.1.0 and earlier) sets SOURCE to POLY even on an instance set to SOLO. | 1024 → 4096; uiScale 1.25, listen 1, display options same, new instance theme 2 (VINTAGE); 1.0.0 state: listen 0, uiScale 1.25, theme 2, solo (was on) 0 |
+| Band-limited material | Feeds pink noise cut like an MP3 (16 / 19.5 kHz) or with a low cut (80 Hz), then real resonances just below the cutoff. Some cases also run with SOURCE set to SOLO. | Near 0 dB on the plain cutoffs. Resonances below the cutoff are still cut. |
+| SOURCE (POLY / SOLO) | Processes a synthesised single voice (harmonics with three vowel-like humps and vibrato, f0 110 / 220 / 440 Hz) with one harmonic near 3 kHz boosted by 12 dB. Compares the reduction on ordinary harmonics, on harmonics next to the resonance (±1/6 octave) and on the resonant harmonic, in POLY and in SOLO. | POLY cuts the fundamental at 220 and 440 Hz by up to 9 dB. SOLO: ordinary harmonics about 0.1–0.2 dB on average; the resonant harmonic is cut more than in POLY |
+| Mouse | Drags the detection-range lines, operates RESOLUTION (wheel, drag, click), and selects UI SIZE. Checks the cursor over the bottom-left text of the settings screen (the link to the developer's page; clicking isn't tested, as it opens a browser). | LOW and HIGH never cross. The cursor is "hand" only over the text |
 | Snapshots | Writes PNG files of the editor while processing pink noise with a resonance at 3870 Hz: `rack.png`, `rack_bypass.png`, `rack_75.png`, `rack_settings.png`, `rack_analyzer.png` (peak hold, 60 dB range), `rack_oneline.png` (LINE GLOW 1 LINE), and `rack_black.png` / `rack_silver.png` / `rack_vintage.png`. | Check them by eye |
 
 ## PluginHostTest
@@ -50,7 +51,7 @@ build\PluginHostTest_artefacts\Release\PluginHostTest.exe "build/PRIResonanceSup
 ```
 
 It checks:
-- **Parameters:** lists all 14 parameters and whether each can be automated. Only RESOLUTION, HI-RES FFT and STEREO can't.
+- **Parameters:** lists all 15 parameters and whether each can be automated. Only RESOLUTION, HI-RES FFT, STEREO and Solo Source (the SOURCE switch) can't.
 - **Latency alignment across bypass:** at 48 kHz for each RESOLUTION, and at 96 kHz.
 - **Latency change:** whether a RESOLUTION change during playback reaches the host as a new latency.
 - **State:** saves the state, loads it into another instance, and checks that every parameter matches.

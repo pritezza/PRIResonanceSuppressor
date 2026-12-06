@@ -16,6 +16,8 @@
 //   中心: ±検出幅/2 の平均
 //   周囲: 下側と上側それぞれ「検出幅 × 2」〜「検出幅 × 2 ＋ 2/3 オクターブ」の平均（の平均）
 // でならし、「中心 − 周囲」を突出量とする。検出幅を狭くすると、細く飛び出した山だけを突出とみなす。
+// 単音（soloSource）では、平均ではなく範囲内の最大値（山の頂点）で比べる。単音は倍音の間が谷なので、平均で比べると
+// ふつうの倍音まで突出に見える。頂点で比べると、周囲は隣の倍音の高さになり、倍音の頂点を結んだ線より飛び出したものだけを削る。
 // ただし MP3 の高域カットやローカットのような「崖」の手前を突出と見誤らないよう、
 //   ・音のある範囲（端から見て、1 オクターブ内側より 12 dB 以上低いところは音なし）の外は周囲の平均に入れない
 //     （片側に音がなければ、もう片側だけで比べる）
@@ -62,6 +64,7 @@ public:
     std::atomic<float> releaseSeconds { 0.15f };   // 戻る速さ（時定数）
     std::atomic<float> silenceThresholdDb { -60.0f }; // フレームの RMS がこれ未満なら無音とみなして FFT を省略する
     std::atomic<bool> linkChannels { true };       // true: 全チャンネル共通の削る量、false: チャンネルごと
+    std::atomic<bool> soloSource { false };        // true: 単音（頂点どうしで比べる）、false: ミックス（平均で比べる）
 
     // 試聴: 出力を「元の音 − 抑制後の音」（＝実際に抑制している分の音）に置き換える。抑制していないときは無音
     std::atomic<bool> listenToRemovedSignal { false };
@@ -91,6 +94,10 @@ public:
         levelDb.assign (maxBins, 0.0f);
         prefixSum.assign (maxBins + 1, 0.0);
         targetReduction.assign (maxBins, 0.0f);
+        peakMax.assign (maxBins, 0.0f);
+        lowerMax.assign (maxBins, 0.0f);
+        upperMax.assign (maxBins, 0.0f);
+        maxQueue.assign (maxBins, 0);
         reductions.assign ((size_t) juce::jmax (1, numChannels), std::vector<float> (maxBins, 0.0f));
         fineRanges.resize (maxBins);
         lowerRanges.resize (maxBins);
@@ -380,7 +387,7 @@ private:
         }
     }
 
-    // prefixSum（computeLevels のレベル）から削る量の目標を求め、reduction を時間方向に近づける。
+    // computeLevels のレベル（ミックスは prefixSum の平均、単音は levelDb の最大値）から削る量の目標を求め、reduction を時間方向に近づける。
     // 表示用の削る量と最大の削減位置は、チャンネルごとのときは全チャンネルの最大（firstGroup で表示を書き直し始める）
     void updateReduction (std::vector<float>& reduction, bool firstGroup, float& peakValue, int& peakBin)
     {
@@ -399,18 +406,32 @@ private:
         // ふつうの傾き（-6 dB/oct で検出幅 1/6 oct なら差 8 dB）は寄せない
         constexpr double edgeStartDb = 12.0, edgeFullDb = 24.0;
 
+        auto lowerRangeOf = [&] (int k) { return std::pair<int, int> { juce::jmax (lowerRanges[(size_t) k].first, contentLow), lowerRanges[(size_t) k].second }; };
+        auto upperRangeOf = [&] (int k) { return std::pair<int, int> { upperRanges[(size_t) k].first, juce::jmin (upperRanges[(size_t) k].second, contentHigh) }; };
+
+        // 単音: 中心・下側・上側の範囲ごとに最大値（頂点）を求めておく
+        const bool solo = soloSource.load();
+
+        if (solo)
+        {
+            rangeMaxima (kMin, kMax, [&] (int k) { return fineRanges[(size_t) k]; }, peakMax);
+            rangeMaxima (kMin, kMax, lowerRangeOf, lowerMax);
+            rangeMaxima (kMin, kMax, upperRangeOf, upperMax);
+        }
+
         for (int k = kMin; k <= kMax; ++k)
         {
-            const std::pair<int, int> lowerRange { juce::jmax (lowerRanges[(size_t) k].first, contentLow), lowerRanges[(size_t) k].second };
-            const std::pair<int, int> upperRange { upperRanges[(size_t) k].first, juce::jmin (upperRanges[(size_t) k].second, contentHigh) };
+            const auto lowerRange = lowerRangeOf (k), upperRange = upperRangeOf (k);
             const bool hasLower = lowerRange.first <= lowerRange.second, hasUpper = upperRange.first <= upperRange.second;
 
             if (! hasLower && ! hasUpper)
                 continue;
 
             // 片側に音がないときは、もう片側だけで比べる
-            const double peak = bandMean (fineRanges[(size_t) k]);
-            const double lower = bandMean (hasLower ? lowerRange : upperRange), upper = bandMean (hasUpper ? upperRange : lowerRange);
+            const double peak = solo ? (double) peakMax[(size_t) k] : bandMean (fineRanges[(size_t) k]);
+            const double lowerLevel = solo ? (double) lowerMax[(size_t) k] : (hasLower ? bandMean (lowerRange) : 0.0);
+            const double upperLevel = solo ? (double) upperMax[(size_t) k] : (hasUpper ? bandMean (upperRange) : 0.0);
+            const double lower = hasLower ? lowerLevel : upperLevel, upper = hasUpper ? upperLevel : lowerLevel;
             const double mean = 0.5 * (lower + upper);
             const double edge = juce::jlimit (0.0, 1.0, (std::abs (lower - upper) - edgeStartDb) / (edgeFullDb - edgeStartDb));
             const double surround = mean + (juce::jmax (lower, upper) - mean) * edge;
@@ -481,6 +502,33 @@ private:
         return { low, high };
     }
 
+    // ビン kFrom〜kTo について、rangeOf (k) の範囲での levelDb の最大値を out[k] に入れる（範囲が空のビンは触らない）。
+    // 範囲の両端は k とともに増える（減らない）ので、値の大きい順に並べた待ち行列で全体を 1 回なめるだけで求まる
+    template <typename RangeOf>
+    void rangeMaxima (int kFrom, int kTo, RangeOf rangeOf, std::vector<float>& out)
+    {
+        int head = 0, tail = 0, next = 1;
+
+        for (int k = kFrom; k <= kTo; ++k)
+        {
+            const auto [first, last] = rangeOf (k);
+
+            for (; next <= last; ++next)
+            {
+                while (tail > head && levelDb[(size_t) maxQueue[(size_t) tail - 1]] <= levelDb[(size_t) next])
+                    --tail;
+
+                maxQueue[(size_t) tail++] = next;
+            }
+
+            while (head < tail && maxQueue[(size_t) head] < first)
+                ++head;
+
+            if (first <= last && head < tail)
+                out[(size_t) k] = levelDb[(size_t) maxQueue[(size_t) head]];
+        }
+    }
+
     double bandMean (std::pair<int, int> range) const
     {
         return (prefixSum[(size_t) range.second + 1] - prefixSum[(size_t) range.first]) / (range.second - range.first + 1);
@@ -511,6 +559,8 @@ private:
     int position = 0, hopCounter = 0;
 
     std::vector<float> levelDb, targetReduction;
+    std::vector<float> peakMax, lowerMax, upperMax;   // 単音のときの、中心・下側・上側の範囲の最大値
+    std::vector<int> maxQueue;                        // rangeMaxima の待ち行列
     std::vector<std::vector<float>> reductions;   // チャンネルごとの削る量（共通のときは 0 番だけ使う）
     bool wasLinked = true, linkedFrame = true;
     std::vector<double> prefixSum;

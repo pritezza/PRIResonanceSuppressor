@@ -224,7 +224,9 @@ namespace rack
     class LeverSwitch final : public juce::ToggleButton
     {
     public:
-        LeverSwitch (const juce::String& labelText, const Theme& themeToUse) : juce::ToggleButton (labelText), theme (themeToUse)
+        // onText / offText はレバーの上（ON）と下（OFF）に印刷する文字
+        LeverSwitch (const juce::String& labelText, const Theme& themeToUse, const juce::String& onTextToUse = "ON", const juce::String& offTextToUse = "OFF")
+            : juce::ToggleButton (labelText), theme (themeToUse), onText (onTextToUse), offText (offTextToUse)
         {
             setMouseCursor (juce::MouseCursor::PointingHandCursor);
         }
@@ -235,8 +237,8 @@ namespace rack
             const juce::Point<float> nut { cx, 30.0f };
 
             g.setFont (silkscreen (8.0f, false));
-            drawPrinted (g, theme, "ON", juce::roundToInt (cx), 8, juce::Justification::horizontallyCentred, theme.muted);
-            drawPrinted (g, theme, "OFF", juce::roundToInt (cx), 55, juce::Justification::horizontallyCentred, theme.muted);
+            drawPrinted (g, theme, onText, juce::roundToInt (cx), 8, juce::Justification::horizontallyCentred, theme.muted);
+            drawPrinted (g, theme, offText, juce::roundToInt (cx), 55, juce::Justification::horizontallyCentred, theme.muted);
 
             // 座金（クロームの削り出し）とナット
             const auto washer = juce::Rectangle<float> (20.0f, 20.0f).withCentre (nut);
@@ -284,6 +286,7 @@ namespace rack
 
     private:
         const Theme& theme;
+        const juce::String onText, offText;
     };
 
     // バイパスの押しボタン。文字は表面に印刷し、押し込まれている（バイパス中）ときは文字が光る。
